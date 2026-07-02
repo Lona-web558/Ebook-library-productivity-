@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Shelf — Productivity &amp; Focus Library</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:#181B1F;
+    --ink-2:#22262B;
+    --ink-3:#2C3137;
+    --paper:#F7F3EA;
+    --amber:#C97A3D;
+    --amber-bright:#E2924F;
+    --sage:#7A8B6F;
+    --gray:#9A958A;
+    --line: rgba(247,243,234,0.12);
+    --serif: 'Fraunces', serif;
+    --sans: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--sans);
+    min-height:100vh;
+  }
+  a{ color:inherit; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px;
+    background:rgba(24,27,31,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .brand .mark{ font-family:var(--serif); font-weight:700; font-size:1.5rem; letter-spacing:-0.01em; }
+  .brand .sub{ font-family:var(--mono); font-size:0.66rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray); }
+  .topbar-actions{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .search-wrap{ position:relative; }
+  .search-wrap input{
+    background:var(--ink-2); border:1px solid var(--line); color:var(--paper);
+    font-family:var(--sans); font-size:0.85rem;
+    padding:8px 14px 8px 32px; border-radius:20px; width:190px;
+    transition: width .25s ease, border-color .2s ease;
+  }
+  .search-wrap input:focus{ outline:none; border-color:var(--amber); width:240px; box-shadow:none; }
+  .search-wrap svg{ position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; opacity:0.5; }
+  .progress-pill{
+    font-family:var(--mono); font-size:0.68rem; color:var(--gray);
+    border:1px solid var(--line); padding:6px 12px; border-radius:20px; white-space:nowrap;
+  }
+
+  /* ---------- Layout ---------- */
+  .app-row{ min-height: calc(100vh - 65px - 64px); }
+
+  .shelf{
+    border-right:1px solid var(--line);
+    padding:22px 0 40px 0;
+    background: linear-gradient(180deg, var(--ink-2), var(--ink));
+    height: 100%;
+  }
+  .shelf-label{
+    font-family:var(--mono); font-size:0.66rem; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--gray); padding:0 22px 14px 22px;
+  }
+  .shelf-list{ list-style:none; margin:0; padding:0; }
+  .spine{
+    display:flex; align-items:center; gap:14px;
+    padding:13px 22px; cursor:pointer;
+    border-left:3px solid transparent;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .spine:hover{ background:rgba(247,243,234,0.04); }
+  .spine.active{ background:rgba(201,122,61,0.10); border-left-color:var(--amber); }
+  .spine-index{ font-family:var(--mono); font-size:0.72rem; color:var(--gray); width:20px; flex-shrink:0; }
+  .spine.active .spine-index{ color:var(--amber-bright); }
+  .spine-title{ font-family:var(--serif); font-weight:500; font-size:0.96rem; line-height:1.25; color:var(--paper); }
+  .spine.active .spine-title{ color:var(--amber-bright); }
+  .spine-author{ font-family:var(--sans); font-size:0.73rem; color:var(--gray); margin-top:2px; }
+  .no-results{ padding:20px 22px; color:var(--gray); font-size:0.85rem; font-style:italic; }
+
+  /* ---------- Reading pane ---------- */
+  .reading-pane{ padding: 56px 56px 90px 56px; max-width: 760px; }
+  @media (max-width: 767px){ .reading-pane{ padding: 32px 18px 70px 18px; } }
+
+  .book-eyebrow{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--sage); margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  }
+  .book-eyebrow .dot{ width:5px; height:5px; border-radius:50%; background:var(--sage); }
+  .book-title{
+    font-family:var(--serif); font-weight:700; font-size:2.5rem; line-height:1.08;
+    letter-spacing:-0.01em; margin:0 0 10px 0; color:var(--paper);
+  }
+  .book-meta{
+    display:flex; gap:18px; flex-wrap:wrap; align-items:baseline;
+    font-family:var(--sans); color:var(--gray); font-size:0.9rem; margin-bottom:32px;
+    border-bottom:1px solid var(--line); padding-bottom:22px;
+  }
+  .book-meta strong{ color:var(--paper); font-weight:500; }
+  .book-summary{ font-family:var(--serif); font-weight:300; font-size:1.1rem; line-height:1.75; color: rgba(247,243,234,0.92); }
+  .book-summary p{ margin:0 0 20px 0; }
+  .book-summary p:first-of-type::first-letter{
+    font-family:var(--serif); font-weight:600; font-size:3.1rem; line-height:0.8;
+    float:left; padding-right:10px; padding-top:6px; color:var(--amber-bright);
+  }
+  .pane-nav{ display:flex; justify-content:space-between; gap:12px; margin-top:44px; padding-top:22px; border-top:1px solid var(--line); }
+  .pane-nav button{
+    background:none; border:1px solid var(--line); color:var(--paper);
+    font-family:var(--mono); font-size:0.72rem; letter-spacing:0.04em;
+    padding:10px 14px; border-radius:6px; cursor:pointer;
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .pane-nav button:hover:not(:disabled){ border-color:var(--amber); color:var(--amber-bright); }
+  .pane-nav button:disabled{ opacity:0.3; cursor:default; }
+
+  .welcome{ padding: 70px 56px; max-width:620px; }
+  .welcome .kicker{ font-family:var(--mono); font-size:0.7rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--sage); margin-bottom:18px; }
+  .welcome h1{ font-family:var(--serif); font-weight:600; font-size:2.3rem; line-height:1.15; margin:0 0 18px 0; }
+  .welcome p{ font-family:var(--sans); color:var(--gray); font-size:1rem; line-height:1.7; margin-bottom:8px; }
+  .welcome .hint{ margin-top:32px; font-family:var(--mono); font-size:0.76rem; color:var(--amber-bright); }
+
+  /* ---------- Footer ---------- */
+  .site-footer{
+    border-top:1px solid var(--line);
+    background:var(--ink-2);
+    padding:22px 28px;
+    font-family:var(--sans);
+    font-size:0.85rem;
+    color:var(--gray);
+    text-align:center;
+  }
+  .site-footer a{ color:var(--amber-bright); text-decoration:none; }
+  .site-footer a:hover{ text-decoration:underline; }
+
+  .shelf::-webkit-scrollbar{ width:6px; }
+  .shelf::-webkit-scrollbar-thumb{ background:var(--ink-3); border-radius:3px; }
+
+  /* ---------- Donate widget ---------- */
+  #donate-widget{
+    max-width:380px;
+    margin:48px auto 0 auto;
+    padding:28px 26px;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    text-align:center;
+    font-family:var(--sans);
+    color:var(--paper);
+  }
+  #donate-widget .donate-kicker{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--sage); margin-bottom:10px;
+  }
+  #donate-widget h3{
+    font-family:var(--serif); font-weight:600; font-size:1.4rem; margin:0 0 10px 0; color:var(--paper);
+  }
+  #donate-widget p{
+    font-size:0.92rem; line-height:1.55; color:var(--gray); margin:0 0 20px 0;
+  }
+  #donate-status{
+    margin-top:14px; font-size:0.82rem; color:var(--sage); display:none;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">The Shelf</span>
+    <span class="sub">Gold Fundamentals e-library · Productivity &amp; Focus</span>
+  </div>
+  <div class="topbar-actions">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="searchInput" class="form-control" placeholder="Search title or author…" autocomplete="off">
+    </div>
+    <div class="progress-pill" id="countPill">10 titles</div>
+  </div>
+</header>
+
+<div class="container-fluid p-0">
+  <div class="row g-0 app-row">
+    <nav class="col-12 col-md-4 col-lg-3 shelf">
+      <div class="shelf-label">Productivity &amp; Focus</div>
+      <ul class="shelf-list" id="shelfList"></ul>
+    </nav>
+
+    <main class="col-12 col-md-8 col-lg-9">
+      <div class="reading-pane" id="readingPane"></div>
+    </main>
+  </div>
+</div>
+
+<div id="donate-widget">
+  <div class="donate-kicker">Support this library</div>
+  <h3>Enjoying the e-library?</h3>
+  <p>If these summaries have been useful, you can leave a tip to support more free content like this.</p>
+  <div id="paypal-donate-button-container"></div>
+  <div id="donate-status"></div>
+</div>
+
+<footer class="site-footer">
+  Created by Lona Smith in the Republic of South Africa. <a href="mailto:lonasmithhq@gmail.com">lonasmithhq@gmail.com</a>
+</footer>
+
+<script>
+const books = [
+{
+  id: 11, title: "Deep Work", author: "Cal Newport", year: 2016,
+  summary: `Cal Newport's "Deep Work: Rules for Focused Success in a Distracted World" argues that the ability to focus without distraction on cognitively demanding tasks is becoming simultaneously more valuable and more rare in the modern economy. Newport distinguishes between "deep work," professional activities performed in distraction-free concentration that push cognitive capabilities to their limit, and "shallow work," logistical tasks that can be performed while distracted and that require little skill.
+
+Newport's economic argument draws on research into the changing nature of valuable labor: as automation commoditizes routine work, the remaining high-value work increasingly requires either the ability to quickly master hard skills, or the ability to produce at an elite level in both quality and speed — both of which depend on sustained concentration.
+
+He contrasts this with the "metric black hole" of busyness: organizations default to constant connectivity and frequent meetings because these behaviors are easy to observe and feel productive, even though they often undermine the conditions needed for genuinely valuable output. He's particularly critical of open-plan offices and a culture that conflates visible busyness with productivity.
+
+The book's practical rules follow. "Work Deeply" addresses rituals that minimize the willpower required to enter focus, including choosing a depth philosophy, from the "monastic" approach of near-total withdrawal to the more moderate "rhythmic" approach of consistent daily deep work blocks. "Embrace Boredom" argues constant smartphone stimulation degrades the brain's capacity for sustained attention, training it to crave novelty; Newport recommends scheduling distraction deliberately rather than resisting it moment-to-moment.
+
+"Quit Social Media" proposes evaluating whether specific digital tools genuinely serve core goals, rather than assuming all networking offers value simply because it offers some benefit. "Drain the Shallows" addresses managing necessary low-value work, including scheduling every minute of the workday and becoming comfortable with some inaccessibility.
+
+Newport draws on case studies from Carl Jung's isolated tower retreat to academic publication output, arguing many of history's significant achievements depended on exactly the kind of extended, undistracted concentration modern work culture makes difficult to access. The book's lasting contribution is reframing focus not as willpower exercised moment to moment, but as a skill requiring deliberate environmental design and explicit prioritization over urgent but shallow demands.`
+},
+{
+  id: 12, title: "Indistractable", author: "Nir Eyal", year: 2019,
+  summary: `Nir Eyal's "Indistractable: How to Control Your Attention and Choose Your Life" is notable partly for its author's background: Eyal previously wrote "Hooked," a guide for building habit-forming products, and this book partly addresses the attentional problems that earlier work helped create. Eyal argues distraction is not primarily a technology problem but a psychological one, and that understanding internal triggers is more important than removing external temptations.
+
+The book's central model distinguishes traction (actions that move you toward what you truly want) from distraction (actions that move you away from it), arguing almost any activity, including ones often labeled "distractions," can be either depending on whether it was done with intention or as a reaction to discomfort. Eyal identifies internal triggers, uncomfortable states like boredom or anxiety, as the actual root cause of most distraction, with external triggers like notifications merely providing the occasion to escape.
+
+A core technique is "timeboxing": planning an entire day in defined blocks, including time for distraction, leisure, and personal values, not just work. Eyal argues without a values-based schedule, any unallocated time defaults to distraction, since the brain seeks the path of least discomfort when no competing plan asserts itself.
+
+The book addresses making time for traction across four domains: yourself, relationships, work, and society, arguing distraction often masquerades as overcommitment to one domain at the expense of others. Eyal devotes a section to "hacking back" external triggers, including managing notifications and renegotiating expectations around responsiveness, treating this as a secondary defense after addressing internal triggers.
+
+The book discusses "pacts" — precommitment devices including effort pacts (making distraction harder to access), price pacts (attaching a cost to distraction), and identity pacts (publicly committing to an "indistractable" identity). A distinctive feature is its direct address to parents managing children's technology use, advocating collaborative, values-based conversations rather than blanket restriction.
+
+Eyal's broader argument is that in a world where attention-capturing technology will only grow more sophisticated, self-knowledge about one's own internal triggers and values is a more durable defense than any external willpower strategy or digital detox.`
+},
+{
+  id: 13, title: "The 4-Hour Work Week", author: "Tim Ferriss", year: 2007,
+  summary: `Tim Ferriss's "The 4-Hour Work Week" presents a framework for escaping conventional employment in favor of "lifestyle design" — using automated or outsourced business systems to generate income while minimizing maintenance time, freeing time for travel and experience rather than deferring it to retirement. The book became foundational to the digital nomad and lifestyle entrepreneurship movements.
+
+The core framework is DEAL: Definition, Elimination, Automation, Liberation. Definition involves redefining goals around "mini-retirements," shorter travel periods distributed throughout working life, since deferred gratification at the scale of traditional retirement often fails as health and energy degrade with age.
+
+Elimination draws on the Pareto principle, applied aggressively to cut low-value activities, including most meetings and most email, paired with a "low-information diet" that limits news consumption. Automation addresses restructuring income streams so they require minimal ongoing time, typically through outsourcing operational tasks and designing simple, repeatable processes rather than ones requiring constant founder involvement.
+
+Liberation deals with decoupling work from a fixed location, including negotiating remote arrangements and addressing the social and identity questions that arise when stepping outside conventional career structures. A significant portion addresses psychological barriers, particularly fear of judgment and financial failure. Ferriss introduces "fear-setting," concretely defining a feared action's worst-case scenario, the steps needed to recover from it, and the cost of inaction by comparison — arguing vague fears are far more paralyzing than fears made concrete.
+
+The book also discusses negotiating remote work and reduced schedules with existing employers, including specific scripts, on the theory that many readers' fastest path to freedom is renegotiating an existing job rather than starting a new business.
+
+Critics note the book's promises of minimal-effort income generation understate the upfront work required, and its examples, drawn from an early-2000s e-commerce landscape, don't transfer evenly to every industry. Despite this, its lasting influence lies in reframing the relationship between time, money, and mobility — popularizing the idea that work could be deliberately restructured around a chosen life design, rather than life structured around whatever is left over after a career.`
+},
+{
+  id: 14, title: "Essentialism", author: "Greg McKeown", year: 2014,
+  summary: `Greg McKeown's "Essentialism: The Disciplined Pursuit of Less" argues the central productivity failure of professional life isn't a lack of effort but an inability to distinguish the truly essential few priorities from the trivial many, leading capable people to spread themselves so thin that nothing receives the focus needed for excellent results. McKeown frames essentialism not as a time-management technique but as a comprehensive way of deciding and living.
+
+The book diagnoses the paradox of success: as people become more successful, they receive more opportunities, which without disciplined filtering leads to overcommitment and a decline in the very effectiveness that created the opportunities. McKeown contrasts the Essentialist mindset, "less but better," with the Nonessentialist mindset, "yes to everything," which feels generous in the moment but compounds into burnout.
+
+A key tool is the "90 Percent Rule": rate any opportunity from 0–100 against your most important criteria; if it doesn't score above 90, treat it as a 0 and decline. This counteracts the tendency to rate marginal opportunities as "good enough," which McKeown argues is exactly the trap leading to overcommitment.
+
+The book devotes significant attention to the skill of saying no, addressing both technique and the psychological barrier of social pressure, arguing the discomfort of saying no upfront is almost always smaller than the cumulative cost of chronic yes-saying. McKeown introduces "essential intent," a clear, concrete strategic statement that actually constrains choices, unlike vague mission statements that could justify almost any activity.
+
+The book also addresses rest and "play," framing both as essential inputs to clear thinking rather than the residual time left after obligations are met, drawing on research about chronic stress impairing judgment. A recurring theme is "the slow yes and the quick no" — building in pauses before committing to new requests rather than defaulting to immediate agreement.
+
+The latter sections address execution: building buffers against obstacles, removing what's blocking progress, and small, consistent progress on essential goals rather than dramatic bursts. McKeown's central argument is that essentialism, applied consistently, replaces the chronic background anxiety of overcommitment with a calmer sense of deliberate direction.`
+},
+{
+  id: 15, title: "Make Time", author: "Jake Knapp & John Zeratsky", year: 2018,
+  summary: `Jake Knapp and John Zeratsky's "Make Time: How to Focus on What Matters Every Day" offers a flexible, experiment-based system for daily productivity built around a four-step framework, designed as a response to the "Infinity Pools" of modern digital life — social media feeds and news sites engineered to consume unlimited attention without a natural stopping point.
+
+The daily framework consists of choosing a single "Highlight" (the one thing you want to prioritize that day, based on urgency, satisfaction, or joy), employing "Laser" tactics to protect focused time for it, applying "Energize" tactics to maintain stamina, and using "Reflect" tactics in the evening to review what worked. Unlike rigid productivity systems, the authors, both former Google designers, present roughly 80 tactics as a menu from which readers select a small number to test, treating their own routine as a design problem to iterate on.
+
+For choosing a Highlight, the authors suggest three lenses: urgency, satisfaction, and joy, arguing a sustainable system needs all three, since urgency alone tends to crowd out the other two. "Laser" tactics include removing distracting apps from a phone's home screen and scheduling specific blocks for checking messages rather than responding in real time.
+
+A notable feature is the book's direct engagement with "Infinity Pools," naming the design patterns, including infinite scroll, engineered to maximize time spent rather than serve users' own goals. The authors offer concrete tactics for breaking these patterns, including accessing services only through deliberately less convenient methods, on the theory that small added friction meaningfully reduces compulsive use.
+
+The "Energize" section translates sleep, exercise, and nutrition research into small, low-effort daily tactics — short walks, brief natural light exposure, limited caffeine timing — rather than comprehensive overhauls. "Reflect" closes the daily loop with a brief nightly review of which tactics worked.
+
+The book's underlying philosophy is that there's no universal "best" system; different tactics work for different people and seasons of life, and the actual skill worth developing is the habit of experimentation and honest reflection, rather than loyalty to any single productivity ideology.`
+},
+{
+  id: 16, title: "The ONE Thing", author: "Gary Keller", year: 2013,
+  summary: `Gary Keller's "The ONE Thing," co-written with Jay Papasan, builds its framework around a single guiding question: "What's the ONE Thing I can do such that by doing it, everything else will be easier or unnecessary?" Keller argues extraordinary results come not from doing more things but from identifying and relentlessly focusing on the single highest-leverage action available at any given time.
+
+Keller challenges widely held productivity myths, arguing against multitasking, citing research showing apparent multitasking is actually rapid task-switching with measurable costs to speed and quality, and challenging the idea that willpower is always available on demand, framing it as a limited resource best spent on a single priority.
+
+A central concept is the "Domino Effect," illustrated through the physics of toppling dominoes, where each domino can topple one roughly 50% larger than itself — meaning a sequence of correctly sized dominoes can eventually topple something enormous from a tiny initial action. The book introduces the "Focusing Question," asked recursively at each shorter time frame, from a long-range goal down to right now, to identify the single most important action at each level.
+
+Keller devotes significant attention to "time blocking," advocating for protecting a substantial daily block exclusively for the ONE Thing, treating it with the same inviolability most people reserve for external appointments. He argues most people protect time for others far more rigidly than time for their own most important work.
+
+The book addresses the "Four Thieves of Productivity": the inability to say no, fear of chaos (the discomfort of leaving lower-priority tasks undone), poor health habits that deplete energy, and an unsupportive environment. Keller also discusses the relationship between purpose, priority, and productivity as a funnel: a clear life purpose should inform priorities, which should then determine which actions matter most on a given day.
+
+A recurring theme is "the path of least resistance" — the tendency for unstructured time to default toward easy, low-value tasks rather than difficult, high-value ones. The book's central, repeated argument is that success is sequential, not simultaneous: doing one important thing extremely well, then moving to the next, allows focused excellence to compound in a way divided attention never can.`
+},
+{
+  id: 17, title: "Hyperfocus", author: "Chris Bailey", year: 2018,
+  summary: `Chris Bailey's "Hyperfocus: How to Be More Productive in a World of Distraction" presents a model of attention built around two complementary modes the brain can deliberately access: "hyperfocus," single-minded concentration on one demanding task, and "scatterfocus," a more diffuse, mind-wandering state the book argues is essential for creativity and idea generation, despite being culturally dismissed as unproductive daydreaming.
+
+Bailey frames attention as the foundational resource underlying all productivity, arguing most popular advice addresses time management without adequately addressing attention management, even though attention is the scarcer resource in most knowledge work. He outlines a five-step process for entering hyperfocus: choosing a single meaningful task, eliminating external and internal distractions, focusing on that task, continually drawing attention back when it wanders, and managing the energy needed to sustain the state.
+
+Bailey draws on attention research, including the brain's limited working memory capacity, to argue the perceived productivity of multitasking is largely illusory; what feels like multitasking is rapid task-switching with measurable costs, particularly for complex cognitive tasks.
+
+A distinctive contribution is the book's extended treatment of scatterfocus, distinguished from distraction by being engaged deliberately and without external stimulation, as opposed to distraction, typically driven by an external trigger like a notification. He cites research on the brain's "default mode network," active during mind-wandering, and its role in creative insight and the unconscious connection of previously unrelated ideas.
+
+Bailey identifies different types of scatterfocus, including "capturing" scatterfocus for processing ongoing concerns, and "habitual" scatterfocus achieved during routine activities like showering, which occupy just enough attention to prevent active focus elsewhere while leaving the mind free to wander. He recommends deliberately scheduling time for scatterfocus, including walks without devices, rather than filling every spare moment with podcasts or social media.
+
+The book also discusses "attentional space," the metaphorical capacity of working memory, and how it becomes overloaded by unprocessed obligations, drawing on concepts emphasizing externalizing commitments to free up attentional space. A final section addresses how habitual engagement with highly stimulating content raises the baseline level of stimulation the brain expects, making both sustained focus and restful mind-wandering progressively harder to access without deliberate retraining.`
+},
+{
+  id: 18, title: "Digital Minimalism", author: "Cal Newport", year: 2019,
+  summary: `Cal Newport's "Digital Minimalism: Choosing a Focused Life in a Noisy World" extends the themes of "Deep Work" into a broader philosophy for personal technology use: "a philosophy of technology use in which you focus your online time on a small number of carefully selected activities that strongly support things you value, and then happily miss out on everything else." Newport argues the problem with most people's relationship to technology is the absence of a deliberate philosophy governing its use.
+
+The book traces the deliberate design history of attention-capturing technology, including variable reinforcement schedules borrowed from slot machine design, engineered into social media platforms to maximize engagement, often at the direct expense of user wellbeing. Newport critiques the "any-benefit" mindset — the common justification that a tool is worth using because it has some benefit — arguing this standard is too low, since almost any tool provides some benefit; the better question is whether a tool is the best way among many alternatives to support something genuinely valued.
+
+The book's central recommendation is the "digital declutter": a 30-day period eliminating optional technologies entirely, then deliberately and selectively reintroducing only the ones that pass a strict cost-benefit test against the person's actual values. Newport emphasizes this is about permanent philosophical change, not a temporary break followed by an unreflective return to old habits.
+
+A significant portion addresses what fills the freed-up time, advocating for rediscovering analog leisure activities and deliberately prioritized solitude, which Newport distinguishes from loneliness, defining it as time free from input from other minds, valuable for processing thoughts and emotions.
+
+Newport draws on philosophical and historical sources, including Thoreau's experiment in deliberate living, to argue the modern conflation of relaxation with passive media consumption represents an unusual and likely unhealthy departure from how leisure was traditionally understood and practiced.
+
+The book also addresses social media specifically, arguing platforms built around open-ended broadcasting differ meaningfully from earlier tools built around specific shared interests, partly explaining why engagement, despite serving social needs, often correlates with increased loneliness. The book's overarching argument is not anti-technology but pro-intentionality: tools used selectively in service of clearly identified values can be genuinely beneficial, but the default mode of adoption tends to undermine the focus and quality relationships most people say they want more of.`
+},
+{
+  id: 19, title: "The Productivity Project", author: "Chris Bailey", year: 2016,
+  summary: `Chris Bailey's "The Productivity Project: Accomplishing More by Managing Your Time, Attention, and Energy" documents a year-long personal experiment in which Bailey, after graduating university and declining two job offers, devoted twelve months exclusively to testing productivity techniques on himself, conducting dozens of self-experiments and reporting results in granular detail before synthesizing the findings.
+
+The book's foundational argument is that productivity should be measured relative to a person's actual goals and energy invested, not by how much is accomplished in a day, rejecting the common conflation of busyness with effectiveness. Bailey introduces a recurring distinction between time, attention, and energy as three separate resources that must each be managed, arguing most advice focuses too narrowly on time while underweighting attention and energy.
+
+Among Bailey's most discussed self-experiments were a stretch of sleep deprivation followed by extended sleep, experiments with extreme caffeine consumption and abstinence, and varying degrees of isolation and technology restriction. He reports his findings with an emphasis on personal data over universal prescription, generally concluding individual variation is large enough that readers should treat his specific results as hypotheses to test on themselves.
+
+The book develops "Maintenance" versus "Meaningful" tasks, similar in spirit to Pareto-principle frameworks elsewhere, encouraging readers to distinguish tasks that simply maintain the status quo from tasks that meaningfully move toward important goals, and to protect high-energy periods for the latter.
+
+A significant section addresses energy management directly, arguing time-allocation advice ignores that the same hour produces wildly different output depending on energy level, and that mapping one's own personal peak, trough, and recovery periods allows far more effective scheduling than allocating tasks to whatever slots happen to be available.
+
+Bailey discusses "procrastination triggers" — ambiguity, lack of structure, difficulty, lack of personal meaning, and lack of immediate reward — that predict procrastination, and offers techniques for restructuring tasks to reduce these triggers rather than relying purely on willpower. He also covers attention management specifically, distinguishing focused, diffuse, and absent attention states, a theme he would later expand substantially in his subsequent book "Hyperfocus."
+
+Throughout, the book maintains an empirical, self-experimentation-driven tone, repeatedly emphasizing that Bailey's specific tactics may not transfer to every reader, and encouraging a similarly experimental mindset: testing techniques against one's own work and energy patterns, and discarding what doesn't measurably help.`
+},
+{
+  id: 20, title: "The Power of Full Engagement", author: "Jim Loehr & Tony Schwartz", year: 2003,
+  summary: `Jim Loehr and Tony Schwartz's "The Power of Full Engagement: Managing Energy, Not Time, Is the Key to High Performance and Personal Renewal" argues, ahead of much later productivity literature, that energy, not time, is the fundamental currency of high performance, and that managing the body's natural rhythms of stress and recovery is more important than simply allocating more hours to work.
+
+The book's foundational metaphor draws from athletic training: elite athletes don't maximize total practice hours; they train through deliberately structured cycles of intense exertion followed by genuine recovery, recognizing that performance capacity is built during recovery, not exertion itself. The authors argue most knowledge workers operate in chronic, low-grade stress without adequate recovery cycles, producing declining performance and burnout over time, even though long hours logged may look productive in the short term.
+
+The book identifies four interconnected dimensions of energy: physical (affected by sleep, nutrition, exercise), emotional (the quality of energy, from frustration to enjoyment, that colors performance regardless of physical levels), mental (capacity for focus), and spiritual (connection to purpose that sustains motivation through difficulty).
+
+A central practical concept is "oscillation": deliberately alternating between stress and intentional recovery throughout the day, rather than remaining in constant low-grade activation or working in unsustainable bursts followed by collapse. The authors recommend structured "renewal rituals," brief deliberate breaks at regular intervals, citing research on natural ultradian rhythms — cycles of roughly 90 to 120 minutes of alertness followed by a need for recovery.
+
+The book devotes substantial attention to rituals more broadly, defining them as specific, consciously developed routines that eventually become automatic, conserving the limited resource of conscious willpower for situations that truly require it. A significant section addresses purpose and values as the foundation of spiritual energy, arguing a disconnect between daily activity and deeper meaning is itself a significant drain on sustainable performance capacity.
+
+The authors also discuss organizational implications, arguing companies focused purely on maximizing hours, without attention to energy renewal, often see this backfire through increased errors and turnover. The book's lasting contribution is its argument that performance and recovery are not opposing forces but complementary halves of the same system, with deliberate recovery functioning as a precondition for sustainable high performance, not a reward for hard work.`
+}
+];
+
+let currentId = null;
+
+function renderShelf(filter = "") {
+  const list = document.getElementById('shelfList');
+  const q = filter.trim().toLowerCase();
+  const filtered = books.filter(b =>
+    b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
+  );
+
+  document.getElementById('countPill').textContent =
+    filtered.length === books.length ? `${books.length} titles` : `${filtered.length} of ${books.length}`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<li class="no-results">No titles match your search.</li>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(b => `
+    <li class="spine ${b.id === currentId ? 'active' : ''}" data-id="${b.id}">
+      <span class="spine-index">${String(b.id).padStart(2,'0')}</span>
+      <span class="spine-text">
+        <div class="spine-title">${escapeHtml(b.title)}</div>
+        <div class="spine-author">${escapeHtml(b.author)}</div>
+      </span>
+    </li>
+  `).join('');
+
+  list.querySelectorAll('.spine').forEach(el => {
+    el.addEventListener('click', () => openBook(parseInt(el.dataset.id)));
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function openBook(id) {
+  currentId = id;
+  const book = books.find(b => b.id === id);
+  if (!book) return;
+
+  const idx = books.findIndex(b => b.id === id);
+  const prev = books[idx - 1];
+  const next = books[idx + 1];
+
+  const paragraphs = book.summary.trim().split(/\n\n+/).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+
+  document.getElementById('readingPane').innerHTML = `
+    <div class="book-eyebrow"><span>No. ${String(book.id).padStart(2,'0')} on the shelf</span><span class="dot"></span><span>Productivity &amp; Focus</span></div>
+    <h1 class="book-title">${escapeHtml(book.title)}</h1>
+    <div class="book-meta">
+      <span>by <strong>${escapeHtml(book.author)}</strong></span>
+      <span>·</span>
+      <span>${book.year}</span>
+    </div>
+    <div class="book-summary">${paragraphs}</div>
+    <div class="pane-nav">
+      <button id="prevBtn" ${!prev ? 'disabled' : ''}>${prev ? '← ' + escapeHtml(prev.title) : '— start of shelf'}</button>
+      <button id="nextBtn" ${!next ? 'disabled' : ''}>${next ? escapeHtml(next.title) + ' →' : 'end of shelf —'}</button>
+    </div>
+  `;
+
+  if (prev) document.getElementById('prevBtn').addEventListener('click', () => openBook(prev.id));
+  if (next) document.getElementById('nextBtn').addEventListener('click', () => openBook(next.id));
+
+  renderShelf(document.getElementById('searchInput').value);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderWelcome() {
+  document.getElementById('readingPane').innerHTML = `
+    <div class="welcome">
+      <div class="kicker">The Shelf — 10 titles</div>
+      <h1>Pull a book off the shelf.</h1>
+      <p>Ten essential reads on productivity and focus, each with a full reading summary — no fluff, no padding.</p>
+      <p>Browse the shelf on the left, or search by title or author above.</p>
+      <div class="hint">→ start with No. 11, Deep Work</div>
+    </div>
+  `;
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  renderShelf(e.target.value);
+});
+
+renderShelf();
+renderWelcome();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+
+<!-- PayPal SDK + donate button -->
+<script src="https://www.paypal.com/sdk/js?client-id=ATMEcs0Yv5vFkaodJ8Mh6CkEnUzrDgP92ieSToCYOHzRij3Mgrc8OUYzMMY5yiwoRmGfkWVR_wISKp7v&currency=USD&intent=capture"></script>
+<script>
+  paypal.Buttons({
+    style: {
+      layout: 'vertical',
+      color:  'gold',
+      shape:  'pill',
+      label:  'donate'
+    },
+
+    // DEFAULT_AMOUNT is the suggested tip amount in USD — change as you like.
+    createOrder: function(data, actions) {
+      var DEFAULT_AMOUNT = "3.00";
+
+      return actions.order.create({
+        purchase_units: [{
+          description: "Tip / Donation — Gold Fundamentals E-Library",
+          amount: {
+            value: DEFAULT_AMOUNT,
+            currency_code: "USD"
+          }
+        }],
+        application_context: {
+          shipping_preference: "NO_SHIPPING"
+        }
+      });
+    },
+
+    onApprove: function(data, actions) {
+      return actions.order.capture().then(function(details) {
+        var statusEl = document.getElementById('donate-status');
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#C97A3D';
+        statusEl.innerText = "Thank you, " + details.payer.name.given_name + "! Your support means a lot.";
+      });
+    },
+
+    onError: function(err) {
+      var statusEl = document.getElementById('donate-status');
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#c0392b';
+      statusEl.innerText = "Something went wrong processing your tip. Please try again.";
+      console.error('PayPal error:', err);
+    }
+
+  }).render('#paypal-donate-button-container');
+</script>
+</body>
+</html>
